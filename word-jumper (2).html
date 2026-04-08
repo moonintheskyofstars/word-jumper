@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Word Jumper</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  background:linear-gradient(160deg,#d4eef7 0%,#c8ecd4 100%);
+  min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  font-family:Georgia,serif;
+}
+#app{width:720px;max-width:100vw;}
+.screen{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:500px;padding:2rem;}
+.screen.active{display:flex;}
+
+/* TITLE */
+#title-screen{text-align:center;gap:20px;}
+#title-screen h1{font-size:46px;color:#1a5c2a;letter-spacing:2px;text-shadow:2px 2px 0 #fff;}
+#title-screen .sub{font-size:15px;color:#2e7d5a;font-style:italic;}
+
+.entry-card{background:rgba(255,255,255,0.82);border-radius:16px;padding:28px 36px;display:flex;flex-direction:column;align-items:center;gap:18px;width:100%;max-width:400px;}
+.entry-card label{font-size:14px;color:#2e7d5a;font-weight:700;align-self:flex-start;}
+.entry-card input[type=text]{
+  width:100%;padding:12px 16px;font-size:16px;
+  border:2px solid #7ec8a0;border-radius:8px;
+  background:rgba(255,255,255,0.9);color:#1a5c2a;
+  outline:none;font-family:Georgia,serif;text-align:center;
+}
+.entry-card input[type=text]:focus{border-color:#1a5c2a;}
+.gender-row{display:flex;gap:16px;width:100%;}
+.gender-btn{
+  flex:1;cursor:pointer;background:rgba(255,255,255,0.7);
+  border:3px solid transparent;border-radius:12px;padding:14px 10px;
+  text-align:center;transition:all .2s;
+}
+.gender-btn:hover{background:rgba(255,255,255,0.95);}
+.gender-btn.selected{border-color:#1a5c2a;background:rgba(255,255,255,0.95);}
+.gender-btn .gicon{font-size:42px;}
+.gender-btn .glabel{font-size:13px;font-weight:700;margin-top:6px;}
+.err-msg{color:#c0392b;font-size:13px;min-height:16px;}
+
+.btn{
+  background:#1a5c2a;color:#fff;border:none;border-radius:8px;
+  padding:12px 32px;font-size:15px;cursor:pointer;font-family:Georgia,serif;
+  transition:all .15s;width:100%;
+}
+.btn:hover{background:#0f3d1a;}
+.btn-sm{padding:9px 22px;font-size:13px;width:auto;}
+.btn-outline{background:transparent;color:#1a5c2a;border:2px solid #1a5c2a;width:auto;}
+.btn-outline:hover{background:#1a5c2a;color:#fff;}
+
+/* LEADERBOARD */
+#lb-preview{width:100%;max-width:400px;background:rgba(255,255,255,0.65);border-radius:12px;padding:14px 20px;}
+#lb-preview h3{font-size:13px;color:#2e7d5a;margin-bottom:8px;text-align:center;letter-spacing:1px;}
+.lb-row{display:flex;gap:8px;padding:4px 0;border-bottom:0.5px solid rgba(30,100,60,0.15);font-size:13px;color:#1a5c2a;}
+.lb-rank{width:22px;font-weight:700;color:#c8a84b;}
+.lb-name{flex:1;}
+.lb-score{font-weight:700;margin-right:8px;}
+.lb-time{color:#4a8a60;}
+
+/* GAME */
+#game-screen{padding:0;min-height:unset;}
+#game-wrap{position:relative;width:100%;}
+canvas{display:block;width:100%;border-radius:16px;}
+#game-hud{
+  position:absolute;top:0;left:0;width:100%;
+  display:flex;justify-content:space-between;align-items:flex-start;
+  padding:10px 14px;pointer-events:none;
+}
+.hud-box{
+  background:rgba(255,255,255,0.88);border-radius:10px;
+  padding:8px 16px;font-size:15px;color:#1a5c2a;line-height:1.7;
+}
+#hud-center{text-align:center;}
+#hud-emoji{font-size:34px;line-height:1.1;}
+#hud-zh{font-size:15px;color:#1a5c2a;font-weight:700;}
+#hud-letters{font-size:22px;letter-spacing:6px;font-family:monospace;color:#1a5c2a;font-weight:700;}
+#hud-timer{font-size:13px;color:#4a8a60;}
+#hud-errors{font-size:15px;margin-top:2px;}
+#round-overlay{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  background:rgba(255,220,235,0.97);border-radius:16px;
+  border:3px solid #d44880;
+  display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;
+}
+#round-overlay.show{display:flex;}
+#round-overlay h2{font-size:44px;margin-bottom:4px;}
+#round-word{font-size:28px;color:#c8a84b;letter-spacing:6px;font-weight:700;margin-bottom:12px;}
+#round-def{font-size:30px;color:#1a3a8a;margin:6px 0 10px;font-weight:700;font-style:normal;line-height:1.4;max-width:560px;font-family:"Times New Roman",Times,serif;}
+#round-zh{font-size:22px;color:#1a5c2a;font-weight:700;margin-bottom:8px;}
+#round-next{font-size:12px;color:#4a8a60;margin-top:8px;}
+#game-hint{position:absolute;bottom:8px;right:12px;font-size:11px;color:rgba(30,80,50,0.45);pointer-events:none;}
+
+/* RESULTS */
+#results-screen{gap:16px;text-align:center;}
+#results-screen h2{font-size:30px;color:#1a5c2a;}
+.results-card{background:rgba(255,255,255,0.82);border-radius:14px;padding:20px 32px;width:100%;max-width:440px;}
+.res-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:0.5px solid rgba(30,100,60,0.12);font-size:15px;color:#1a5c2a;}
+.res-row:last-child{border:none;font-weight:700;font-size:17px;padding-top:10px;}
+.res-label{color:#4a8a60;}
+.save-row{display:flex;gap:10px;align-items:center;}
+.save-row input{padding:9px 14px;font-size:14px;border:2px solid #7ec8a0;border-radius:8px;background:rgba(255,255,255,0.85);color:#1a5c2a;outline:none;font-family:Georgia,serif;}
+.save-row input:focus{border-color:#1a5c2a;}
+
+/* FULL LEADERBOARD on results */
+#full-lb{width:100%;max-width:440px;background:rgba(255,255,255,0.65);border-radius:12px;padding:14px 20px;}
+#full-lb h3{font-size:14px;color:#2e7d5a;margin-bottom:10px;text-align:center;}
+
+/* petals */
+.petal{position:fixed;pointer-events:none;animation:fall linear infinite;opacity:0.65;}
+@keyframes fall{0%{transform:translateY(-30px) rotate(0deg);opacity:.7;}100%{transform:translateY(105vh) rotate(380deg);opacity:0;}}
+</style>
+</head>
+<body>
+<div id="petals"></div>
+<div id="app">
+
+<!-- TITLE / ENTRY -->
+<div id="title-screen" class="screen active">
+  <h1>🌸 Word Jumper</h1>
+  <p class="sub">Jump · Collect letters in order · Spell the word!</p>
+
+  <div class="entry-card">
+    <label>Your name</label>
+    <input id="player-name" type="text" placeholder="Type your name here" maxlength="14"/>
+
+    <label>Choose your character</label>
+    <div class="gender-row">
+      <div class="gender-btn selected" id="btn-boy" onclick="selectGender('boy')">
+        <div class="gicon">👦</div>
+        <div class="glabel" style="color:#1a5c2a;">Boy</div>
+      </div>
+      <div class="gender-btn" id="btn-girl" onclick="selectGender('girl')">
+        <div class="gicon">👧</div>
+        <div class="glabel" style="color:#c04080;">Girl</div>
+      </div>
+    </div>
+
+    <div class="err-msg" id="start-err"></div>
+    <button class="btn" onclick="tryStart()">Start Game 🌸</button>
+  </div>
+
+  <div id="lb-preview">
+    <h3>🏆 TOP SCORES</h3>
+    <div id="lb-rows-title"></div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game-screen" class="screen">
+  <div id="game-wrap">
+    <canvas id="gc" width="720" height="450"></canvas>
+    <div id="game-hud">
+      <div class="hud-box">
+        <div id="hud-name" style="font-weight:700;color:#1a5c2a;"></div>
+        <div>Word <span id="hud-wordnum">1</span>/10 &nbsp;·&nbsp; <span id="hud-score">0</span> pts</div>
+        <div id="hud-errors"></div>
+      </div>
+      <div class="hud-box" id="hud-center">
+        <div id="hud-emoji"></div>
+        <div id="hud-zh"></div>
+        <div id="hud-letters"></div>
+        <div id="hud-timer">⏱ 0:00</div>
+      </div>
+      <div class="hud-box" style="font-size:13px;color:#4a8a60;max-width:160px;line-height:1.6;">
+        <div>🟩 = right letter</div>
+        <div>🟥 = wrong letter</div>
+        <div>Numbers show order</div>
+        <div>🟡 = collect next!</div>
+      </div>
+    </div>
+    <div id="round-overlay">
+      <h2 id="round-title"></h2>
+      <div id="round-word"></div>
+      <div id="round-def"></div>
+      <div id="round-zh"></div>
+      <div id="round-next"></div>
+    </div>
+    <div id="game-hint">← → move &nbsp;·&nbsp; ↑ / Space jump &nbsp;·&nbsp; PgDn / ↓ skip card</div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="results-screen" class="screen">
+  <h2>🏅 Well done!</h2>
+  <div class="results-card">
+    <div class="res-row"><span class="res-label">Player</span><span id="res-name"></span></div>
+    <div class="res-row"><span class="res-label">Words completed</span><span>10 / 10</span></div>
+    <div class="res-row"><span class="res-label">Time</span><span id="res-time"></span></div>
+    <div class="res-row"><span class="res-label">Score</span><span id="res-score"></span></div>
+  </div>
+
+  <div id="full-lb">
+    <h3>🏆 Leaderboard</h3>
+    <div id="lb-rows-results"></div>
+  </div>
+
+  <div style="display:flex;gap:12px;margin-top:4px;">
+    <button class="btn-outline btn" onclick="showScreen('title-screen')">Menu</button>
+    <button class="btn btn-sm" onclick="playAgain()">Play Again</button>
+  </div>
+</div>
+
+</div>
+<script>
+// ── VOCAB ─────────────────────────────────────────────────────────
+const VOCAB=[
+  {word:'MOON',emoji:'🌙',def:'The big round light in the night sky',zh:'月亮'},
+  {word:'FIRE',emoji:'🔥',def:'Hot bright flames that give light and heat',zh:'火'},
+  {word:'RAIN',emoji:'🌧️',def:'Water drops that fall from clouds',zh:'雨'},
+  {word:'BIRD',emoji:'🐦',def:'An animal with wings and feathers',zh:'鸟'},
+  {word:'FISH',emoji:'🐟',def:'An animal that swims in water',zh:'鱼'},
+  {word:'TREE',emoji:'🌳',def:'A tall plant with a trunk and leaves',zh:'树'},
+  {word:'STAR',emoji:'⭐',def:'A tiny light you see in the night sky',zh:'星星'},
+  {word:'WOLF',emoji:'🐺',def:'A wild dog that lives in forests',zh:'狼'},
+  {word:'ROSE',emoji:'🌹',def:'A beautiful flower with a sweet smell',zh:'玫瑰'},
+  {word:'SNOW',emoji:'❄️',def:'White fluffy frozen water in winter',zh:'雪'},
+  {word:'WIND',emoji:'💨',def:'Air that moves and blows things around',zh:'风'},
+  {word:'LEAF',emoji:'🍃',def:'The flat green part of a plant',zh:'叶子'},
+  {word:'FROG',emoji:'🐸',def:'A small green animal that hops and swims',zh:'青蛙'},
+  {word:'BEAR',emoji:'🐻',def:'A big furry animal that loves honey',zh:'熊'},
+  {word:'SEED',emoji:'🌱',def:'A tiny thing planted in soil to grow',zh:'种子'},
+  {word:'WAVE',emoji:'🌊',def:'Water moving up and down at the sea',zh:'海浪'},
+  {word:'DRUM',emoji:'🥁',def:'A round instrument you hit to make music',zh:'鼓'},
+  {word:'SWAN',emoji:'🦢',def:'A big white bird that swims gracefully',zh:'天鹅'},
+  {word:'CAKE',emoji:'🎂',def:'A sweet baked food for celebrations',zh:'蛋糕'},
+  {word:'DUCK',emoji:'🦆',def:'A bird that swims and goes quack',zh:'鸭子'},
+  {word:'KITE',emoji:'🪁',def:'A toy that flies high in the wind',zh:'风筝'},
+  {word:'MILK',emoji:'🥛',def:'A white drink that comes from cows',zh:'牛奶'},
+  {word:'LAMP',emoji:'💡',def:'A device that gives light',zh:'灯'},
+  {word:'NEST',emoji:'🪺',def:'A cozy home built by birds',zh:'鸟巢'},
+  {word:'POND',emoji:'🏞️',def:'A small area of still water',zh:'池塘'},
+  {word:'ROCK',emoji:'🪨',def:'A hard piece of stone',zh:'石头'},
+  {word:'SONG',emoji:'🎶',def:'Music you sing with your voice',zh:'歌'},
+  {word:'LAKE',emoji:'🏔️',def:'A large area of water surrounded by land',zh:'湖'},
+  {word:'FAWN',emoji:'🦌',def:'A baby deer with soft brown fur',zh:'小鹿'},
+  {word:'CORN',emoji:'🌽',def:'A yellow vegetable that grows on a cob',zh:'玉米'},
+];
+
+// ── PETALS ────────────────────────────────────────────────────────
+(function(){
+  const el=['🌸','🌿','🍃','🌼'];
+  const c=document.getElementById('petals');
+  for(let i=0;i<14;i++){
+    const d=document.createElement('div');
+    d.className='petal';
+    d.textContent=el[i%el.length];
+    d.style.cssText='left:'+Math.random()*100+'vw;font-size:'+(11+Math.random()*12)+'px;animation-duration:'+(6+Math.random()*9)+'s;animation-delay:'+(-Math.random()*12)+'s;';
+    c.appendChild(d);
+  }
+})();
+
+// ── LEADERBOARD ───────────────────────────────────────────────────
+function getLB(){try{return JSON.parse(localStorage.getItem('wj3_lb')||'[]');}catch{return[];}}
+function saveLB(lb){try{localStorage.setItem('wj3_lb',JSON.stringify(lb));}catch{}}
+function fmtTime(s){return Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60;}
+
+function renderLB(elId){
+  const lb=getLB().sort((a,b)=>b.score-a.score||a.time-b.time).slice(0,8);
+  const el=document.getElementById(elId);
+  if(!el)return;
+  if(!lb.length){el.innerHTML='<div style="color:#4a8a60;font-size:13px;text-align:center;padding:4px 0;">No scores yet — be the first!</div>';return;}
+  el.innerHTML=lb.map((r,i)=>`<div class="lb-row"><span class="lb-rank">${i+1}.</span><span class="lb-name">${r.name}</span><span class="lb-score">${r.score}pts</span><span class="lb-time">${fmtTime(r.time)}</span></div>`).join('');
+}
+renderLB('lb-rows-title');
+
+// ── GENDER SELECT ─────────────────────────────────────────────────
+let chosenGender='boy';
+function selectGender(g){
+  chosenGender=g;
+  document.getElementById('btn-boy').classList.toggle('selected',g==='boy');
+  document.getElementById('btn-girl').classList.toggle('selected',g==='girl');
+}
+
+// ── SCREEN HELPER ─────────────────────────────────────────────────
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ── GAME STATE ────────────────────────────────────────────────────
+const canvas=document.getElementById('gc');
+const ctx=canvas.getContext('2d');
+const W=canvas.width, H=canvas.height;
+const MAX_ERR=3;
+
+let playerName='', playerGender='boy';
+let gameWords=[], wordIdx=0, gameState='idle';
+let totalScore=0, elapsed=0, timerInterval=null;
+let raf=null, winTimer=null;
+
+// player physics object
+let P={x:80,y:400,w:20,h:30,vx:0,vy:0,onGround:false,facing:1,nextIdx:0,errors:0,collected:''};
+
+// world objects
+let platforms=[], letters=[], particles=[];
+let currentVocab=null;
+
+const PLATS=[
+  {x:0,   y:422,w:720,h:28},
+  {x:30,  y:368,w:115,h:13},
+  {x:190, y:338,w:115,h:13},
+  {x:365, y:308,w:115,h:13},
+  {x:540, y:338,w:115,h:13},
+  {x:100, y:278,w:115,h:13},
+  {x:295, y:255,w:115,h:13},
+  {x:475, y:268,w:115,h:13},
+  {x:40,  y:218,w:115,h:13},
+  {x:225, y:198,w:115,h:13},
+  {x:415, y:208,w:115,h:13},
+  {x:580, y:222,w:115,h:13},
+];
+const REAL_SLOTS=[0,2,4,6,8,10,1,3,5];
+
+// ── START ─────────────────────────────────────────────────────────
+function tryStart(){
+  const name=document.getElementById('player-name').value.trim();
+  if(!name){document.getElementById('start-err').textContent='Please enter your name first!';return;}
+  document.getElementById('start-err').textContent='';
+  playerName=name;
+  playerGender=chosenGender;
+  totalScore=0; elapsed=0; wordIdx=0;
+  gameWords=[...VOCAB].sort(()=>Math.random()-0.5).slice(0,10);
+  showScreen('game-screen');
+  document.getElementById('hud-name').textContent=playerName;
+  loadWord(0);
+  startTimer();
+  gameState='playing';
+  if(raf)cancelAnimationFrame(raf);
+  raf=requestAnimationFrame(loop);
+}
+
+function playAgain(){
+  showScreen('title-screen');
+  renderLB('lb-rows-title');
+}
+
+// ── TIMER ─────────────────────────────────────────────────────────
+function startTimer(){
+  elapsed=0;
+  clearInterval(timerInterval);
+  const t0=Date.now();
+  timerInterval=setInterval(()=>{
+    elapsed=Math.floor((Date.now()-t0)/1000);
+    document.getElementById('hud-timer').textContent='⏱ '+fmtTime(elapsed);
+  },500);
+}
+function stopTimer(){clearInterval(timerInterval);}
+
+// ── LOAD WORD ─────────────────────────────────────────────────────
+function loadWord(idx){
+  if(winTimer)clearTimeout(winTimer);
+  document.getElementById('round-overlay').classList.remove('show');
+
+  currentVocab=gameWords[idx];
+  const word=currentVocab.word;
+
+  platforms=PLATS.map(p=>({...p}));
+  letters=[];
+  particles=[];
+
+  // Place real letters in-order across spread-out slots
+  word.split('').forEach((l,i)=>{
+    const si=REAL_SLOTS[i%REAL_SLOTS.length];
+    const p=platforms[si+1]; // +1 to skip ground
+    letters.push({l,idx:i,x:p.x+p.w/2,y:p.y-22,done:false,bob:Math.random()*6.28,real:true});
+  });
+
+  // Add 4 decoy letters on unused slots
+  const usedSI=new Set(word.split('').map((_,i)=>REAL_SLOTS[i%REAL_SLOTS.length]));
+  const decoyLetters=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter(c=>!word.includes(c));
+  decoyLetters.sort(()=>Math.random()-0.5);
+  let di=0;
+  for(let si=0;si<PLATS.length-1&&di<4;si++){
+    if(!usedSI.has(si)){
+      const p=platforms[si+1];
+      letters.push({l:decoyLetters[di],idx:-1,x:p.x+p.w/2,y:p.y-22,done:false,bob:Math.random()*6.28,real:false});
+      di++;
+    }
+  }
+
+  // Reset player
+  P.x=80;P.y=400;P.vx=0;P.vy=0;P.onGround=false;P.facing=1;
+  P.nextIdx=0;P.errors=0;P.collected='_'.repeat(word.length);
+
+  // HUD
+  document.getElementById('hud-wordnum').textContent=idx+1;
+  document.getElementById('hud-emoji').textContent=currentVocab.emoji;
+  document.getElementById('hud-zh').textContent=currentVocab.zh;
+  document.getElementById('hud-letters').textContent=P.collected;
+  document.getElementById('hud-score').textContent=totalScore;
+  updateErrors();
+}
+
+function updateErrors(){
+  const hearts='❤️'.repeat(MAX_ERR-P.errors)+'🖤'.repeat(P.errors);
+  document.getElementById('hud-errors').textContent=hearts;
+}
+
+// ── INPUT ─────────────────────────────────────────────────────────
+const keys={};
+document.addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(['Space','ArrowUp','ArrowLeft','ArrowRight','ArrowDown','PageDown'].includes(e.code))e.preventDefault();
+  if((e.code==='PageDown'||e.code==='ArrowDown')&&gameState==='roundend'){skipRound();}
+});
+document.addEventListener('keyup',e=>delete keys[e.code]);
+
+// ── GAME LOOP ─────────────────────────────────────────────────────
+function loop(){
+  if(gameState==='playing'){
+    updatePhysics();
+    checkCollect();
+    letters.forEach(l=>l.bob+=0.055);
+    particles=particles.filter(p=>p.life>0);
+    particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=0.15;p.life--;});
+  }
+  render();
+  raf=requestAnimationFrame(loop);
+}
+
+function updatePhysics(){
+  const spd=3.8,jmp=-10,grv=0.43;
+  if(keys['ArrowLeft']||keys['KeyA']){P.vx=-spd;P.facing=-1;}
+  else if(keys['ArrowRight']||keys['KeyD']){P.vx=spd;P.facing=1;}
+  else P.vx*=0.62;
+  if((keys['ArrowUp']||keys['Space'])&&P.onGround){P.vy=jmp;P.onGround=false;}
+  P.vy+=grv;P.x+=P.vx;P.y+=P.vy;P.onGround=false;
+  for(const pl of platforms){
+    if(P.x+P.w>pl.x+2&&P.x<pl.x+pl.w-2&&
+       P.y+P.h>pl.y&&P.y+P.h<pl.y+pl.h+Math.max(P.vy,1)+2&&P.vy>=0){
+      P.y=pl.y-P.h;P.vy=0;P.onGround=true;
+    }
+  }
+  if(P.x<0)P.x=0;
+  if(P.x+P.w>W)P.x=W-P.w;
+  if(P.y>H+60){P.y=H-80;P.vy=0;}
+}
+
+function checkCollect(){
+  const word=currentVocab.word;
+  for(const lt of letters){
+    if(lt.done)continue;
+    const ly=lt.y+Math.sin(lt.bob)*4;
+    if(Math.abs(P.x+10-lt.x)<22&&Math.abs(P.y+15-ly)<22){
+      lt.done=true;
+      if(lt.real&&lt.idx===P.nextIdx){
+        // correct!
+        burst(lt.x,ly,'#4cba6a');
+        const arr=P.collected.split('');arr[lt.idx]=lt.l;P.collected=arr.join('');
+        P.nextIdx++;totalScore+=10;
+        document.getElementById('hud-letters').textContent=P.collected;
+        document.getElementById('hud-score').textContent=totalScore;
+        if(P.nextIdx>=word.length){
+          totalScore+=50;
+          document.getElementById('hud-score').textContent=totalScore;
+          gameState='roundend';
+          showRoundEnd(false);
+        }
+      } else {
+        // wrong
+        burst(lt.x,ly,'#c0392b');
+        P.errors++;updateErrors();
+        totalScore=Math.max(0,totalScore-5);
+        document.getElementById('hud-score').textContent=totalScore;
+        // put letter back after 1s
+        setTimeout(()=>{lt.done=false;},1000);
+        if(P.errors>=MAX_ERR){
+          gameState='roundend';
+          showRoundEnd(true);
+        }
+      }
+      break;
+    }
+  }
+}
+
+function burst(x,y,col){
+  for(let i=0;i<12;i++)
+    particles.push({x,y,vx:(Math.random()-0.5)*5,vy:(Math.random()-2.5)*4,life:38,c:col});
+}
+
+function skipRound(){
+  if(gameState!=='roundend')return;
+  if(winTimer)clearTimeout(winTimer);
+  wordIdx++;
+  if(wordIdx>=10){endGame();}
+  else{gameState='playing';loadWord(wordIdx);}
+}
+
+function showRoundEnd(failed){
+  const ov=document.getElementById('round-overlay');
+  document.getElementById('round-title').textContent=failed?'💔':'🎉🌸🎊';
+  document.getElementById('round-word').textContent=currentVocab.word;
+  document.getElementById('round-def').textContent=currentVocab.def;
+  document.getElementById('round-zh').textContent=currentVocab.zh;
+  const next=wordIdx+1;
+  document.getElementById('round-next').textContent=next<10?'Next word in 10 seconds... (or press ↓ / PgDn to continue)':'Results in 10 seconds... (or press ↓ / PgDn)';
+  ov.classList.add('show');
+  winTimer=setTimeout(()=>{
+    wordIdx++;
+    if(wordIdx>=10){endGame();}
+    else{gameState='playing';loadWord(wordIdx);}
+  },10000);
+}
+
+function endGame(){
+  stopTimer();
+  gameState='idle';
+  document.getElementById('round-overlay').classList.remove('show');
+
+  // save to LB
+  const lb=getLB();
+  lb.push({name:playerName,score:totalScore,time:elapsed});
+  lb.sort((a,b)=>b.score-a.score||a.time-b.time);
+  saveLB(lb.slice(0,20));
+
+  // find rank
+  const sorted=getLB().sort((a,b)=>b.score-a.score||a.time-b.time);
+  const rank=sorted.findIndex(r=>r.name===playerName&&r.score===totalScore&&r.time===elapsed)+1;
+
+  // show results
+  document.getElementById('res-name').textContent=playerName;
+  document.getElementById('res-time').textContent=fmtTime(elapsed);
+  document.getElementById('res-score').textContent=totalScore+' pts  —  Rank #'+rank;
+  renderLB('lb-rows-results');
+  showScreen('results-screen');
+}
+
+// ── RENDER ────────────────────────────────────────────────────────
+function render(){
+  // sky
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#c0dff5');g.addColorStop(1,'#c8ecda');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+
+  // soft hill
+  ctx.fillStyle='rgba(100,200,140,0.15)';
+  ctx.beginPath();ctx.moveTo(0,H);
+  ctx.bezierCurveTo(200,H-55,440,H-25,600,H-50);
+  ctx.bezierCurveTo(660,H-60,700,H-35,W,H-45);
+  ctx.lineTo(W,H);ctx.fill();
+
+  // platforms
+  platforms.forEach((pl,i)=>{
+    ctx.fillStyle=i===0?'#5a9e6a':'#7ec8a0';
+    rr(pl.x,pl.y,pl.w,pl.h,4,true);
+    if(i>0){
+      ctx.fillStyle='rgba(255,255,255,0.28)';ctx.fillRect(pl.x+4,pl.y+2,pl.w-8,3);
+      if(i%3===1){ctx.font='11px serif';ctx.textAlign='left';ctx.fillText('🌸',pl.x+5,pl.y-2);}
+    }
+  });
+
+  // letters
+  letters.forEach(lt=>{
+    if(lt.done)return;
+    const ly=lt.y+Math.sin(lt.bob)*4;
+    const isNext=lt.real&&lt.idx===P.nextIdx;
+    ctx.fillStyle=lt.real?'rgba(255,255,255,0.93)':'rgba(255,195,185,0.93)';
+    rr(lt.x-13,ly-3,26,26,5,true);
+    ctx.strokeStyle=isNext?'#e8a000':lt.real?'#1a5c2a':'#b03020';
+    ctx.lineWidth=isNext?2.8:1.5;
+    rr(lt.x-13,ly-3,26,26,5,false);
+    ctx.fillStyle=lt.real?'#1a5c2a':'#b03020';
+    ctx.font='bold 15px monospace';ctx.textAlign='center';
+    ctx.fillText(lt.l,lt.x,ly+17);
+    if(lt.real){
+      ctx.fillStyle=isNext?'#e8a000':'#7aaa70';
+      ctx.font='bold 8px monospace';
+      ctx.fillText(lt.idx+1,lt.x+10,ly-3);
+    }
+  });
+
+  // player
+  drawPlayer();
+
+  // particles
+  particles.forEach(p=>{
+    ctx.globalAlpha=p.life/38;
+    ctx.fillStyle=p.c;
+    ctx.beginPath();ctx.arc(p.x,p.y,2.8,0,Math.PI*2);ctx.fill();
+  });
+  ctx.globalAlpha=1;
+}
+
+function drawPlayer(){
+  const isGirl=playerGender==='girl';
+  ctx.save();
+  ctx.translate(P.x+10,P.y+15);
+  ctx.scale(P.facing,1);
+  ctx.translate(-10,-15);
+
+  // shadow
+  ctx.fillStyle='rgba(0,0,0,0.1)';
+  ctx.beginPath();ctx.ellipse(10,P.h+1,9,3,0,0,Math.PI*2);ctx.fill();
+
+  if(isGirl){
+    // dress
+    ctx.fillStyle='#f080b0';
+    ctx.beginPath();ctx.moveTo(1,17);ctx.lineTo(19,17);ctx.lineTo(23,35);ctx.lineTo(-3,35);ctx.closePath();ctx.fill();
+    // shoes
+    ctx.fillStyle='#c03070';
+    ctx.beginPath();ctx.ellipse(3,35,4,2.2,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(17,35,4,2.2,0,0,Math.PI*2);ctx.fill();
+  } else {
+    // shirt
+    ctx.fillStyle='#5888d8';
+    rr(2,17,16,13,3,true);
+    // pants
+    ctx.fillStyle='#3a5898';
+    ctx.fillRect(2,28,7,8);ctx.fillRect(11,28,7,8);
+    // shoes
+    ctx.fillStyle='#2a3060';
+    ctx.beginPath();ctx.ellipse(5,36,5,2.2,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(15,36,5,2.2,0,0,Math.PI*2);ctx.fill();
+  }
+
+  // head
+  ctx.fillStyle='#f5deb0';ctx.beginPath();ctx.arc(10,9,9,0,Math.PI*2);ctx.fill();
+
+  // eye (always facing right before scale)
+  ctx.fillStyle='#2a1808';ctx.beginPath();ctx.arc(13,8,2,0,Math.PI*2);ctx.fill();
+  // smile
+  ctx.strokeStyle='#2a1808';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.arc(10,10,4,0.1,Math.PI-0.1);ctx.stroke();
+
+  if(isGirl){
+    // hair
+    ctx.fillStyle='#7a3010';
+    ctx.beginPath();ctx.arc(10,3,8.5,Math.PI,0);ctx.fill();
+    ctx.fillRect(1,3,4,14);ctx.fillRect(15,3,4,14);
+    // hair bows
+    ctx.fillStyle='#ff80c0';
+    ctx.beginPath();ctx.arc(3,15,3,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(17,15,3,0,Math.PI*2);ctx.fill();
+  } else {
+    // hair
+    ctx.fillStyle='#4a2e08';
+    ctx.beginPath();ctx.arc(10,3,8.5,Math.PI,0);ctx.fill();
+    ctx.fillRect(2,3,16,7);
+  }
+
+  // name tag
+  ctx.font='bold 9px sans-serif';
+  const tw=ctx.measureText(playerName).width+10;
+  ctx.fillStyle='rgba(255,255,255,0.88)';
+  rr(-tw/2+10,-17,tw,14,3,true);
+  ctx.fillStyle=isGirl?'#b03070':'#1a5c2a';
+  ctx.textAlign='center';
+  ctx.fillText(playerName,10,-6);
+
+  ctx.restore();
+}
+
+function rr(x,y,w,h,r,fill){
+  ctx.beginPath();
+  if(ctx.roundRect){ctx.roundRect(x,y,w,h,r);}
+  else{
+    ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+    ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+  }
+  if(fill)ctx.fill();else ctx.stroke();
+}
+
+// initial render
+render();
+</script>
+</body>
+</html>
